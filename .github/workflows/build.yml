@@ -7,7 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract zip
         run: |
-          unzip -o MervoltEdits-v2.zip
+          unzip -o MervoltEdits-v3.zip
           ls
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
