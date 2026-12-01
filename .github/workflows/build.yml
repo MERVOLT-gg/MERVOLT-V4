@@ -1,18 +1,42 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: Build MAP APK
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract zip
+        with:
+          fetch-depth: 0
+      - name: Extract newest zip
         run: |
-          unzip -o MervoltEdits-v5.zip
-          ls
+          ZIP=""; BEST=0
+          for f in *.zip; do
+            [ -f "$f" ] || continue
+            t=$(git log -1 --format=%ct -- "$f")
+            if [ "$t" -ge "$BEST" ]; then BEST=$t; ZIP="$f"; fi
+          done
+          if [ -z "$ZIP" ]; then echo "Tsy misy .zip"; exit 1; fi
+          echo "=== MAMPIASA: $ZIP ==="
+          rm -rf _src && mkdir _src
+          unzip -o -q "$ZIP" -d _src
+          GF=$(find _src -name settings.gradle.kts -not -path '*/__MACOSX/*' | head -1)
+          if [ -z "$GF" ]; then echo "Tsy hita ny settings.gradle.kts"; exit 1; fi
+          echo "ROOT=$(dirname "$GF")" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with:
+          distribution: temurin
+          java-version: 17
       - uses: gradle/actions/setup-gradle@v3
-        with: { gradle-version: 8.7 }
-      - run: gradle assembleDebug
+        with:
+          gradle-version: 8.7
+      - name: Build debug APK
+        working-directory: ${{ env.ROOT }}
+        run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
-        with: { name: "MervoltEdits-apk-build${{ github.run_number }}", path: app/build/outputs/apk/debug/*.apk }
+        with:
+          name: MervoltMap-apk-build${{ github.run_number }}
+          path: ${{ env.ROOT }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
