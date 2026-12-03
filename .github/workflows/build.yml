@@ -1,4 +1,4 @@
-name: Build MAP APK
+name: Build EDITS APK
 on:
   push:
     branches: [ main, master ]
@@ -16,6 +16,7 @@ jobs:
           for f in *.zip; do
             [ -f "$f" ] || continue
             t=$(git log -1 --format=%ct -- "$f")
+            echo "Hita: $f"
             if [ "$t" -ge "$BEST" ]; then BEST=$t; ZIP="$f"; fi
           done
           if [ -z "$ZIP" ]; then echo "Tsy misy .zip"; exit 1; fi
@@ -35,8 +36,9 @@ jobs:
       - name: Build debug APK
         working-directory: ${{ env.ROOT }}
         run: gradle assembleDebug --stacktrace
+      - name: List APK
+        run: find . -name "*.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: MervoltMap-apk-build${{ github.run_number }}
+          name: MervoltEdits-apk-build${{ github.run_number }}
           path: ${{ env.ROOT }}/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
